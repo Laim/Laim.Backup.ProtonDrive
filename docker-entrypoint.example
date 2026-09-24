@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+
+# Exit immediately if something fails
+set -e
+
+initialise_proton_drive()
+{
+    if [ "${PROTON_DRIVE_CREDENTIALS_STORE:-}" != "pass" ]; then
+        return
+    fi
+
+    export GNUPGHOME="${GNUPGHOME:-/data/proton-drive/home/.gnupg}"
+    export PASSWORD_STORE_DIR="${PASSWORD_STORE_DIR:-/data/proton-drive/home/.password-store}"
+
+    mkdir -p "$GNUPGHOME"
+    mkdir -p "$PASSWORD_STORE_DIR"
+    mkdir -p "${PROTON_DRIVE_CACHE_DIR:-/data/proton-drive/cache}"
+
+    chmod 700 "$GNUPGHOME"
+
+    # If pass has already been initialised, there is nothing else to do.
+    # This should be the normal path after the first successful container start.
+    if [ -s "$PASSWORD_STORE_DIR/.gpg-id" ]; then
+        echo "Proton Drive CLI Password Store has already been initialised."
+        return
+    fi
+
+    echo "Initialising Proton Drive CLI Password Store"
+
+    # There may already be a key if the container previously got as far as generating one, but died before the pass init completed. 
+    # Reuse the existing one rather than creating another one in this case.
+    GPG_FINGERPRINT="$(gpg --batch --with-colons --list-secret-keys "Proton Drive Backup" 2>/dev/null | awk -F: '$1 == "fpr" { print $10; exit }')"
+
+    if [ -z "$GPG_FINGERPRINT" ]; then
+        echo "Creating GPG key for Proton Drive CLI"
+
+        # This key deliberately has no passphrase.
+        # The application needs to access Proton Drive from Hangfire without somebody manually entering a GPG password whenever a backup runs.
+        #
+        # Explicitly use RSA rather than "default".
+        # Some GnuPG/libgcrypt combinations attempt to use an elliptic curve
+        # for "default" and fail with:
+        #
+        #     gpg: key generation failed: Unknown elliptic curve
+        #
+        # The key is kept under /data so replacing the Docker container
+        # doesn't remove it as long as the persistent volume is retained.
+        gpg --batch --generate-key <<EOF
+%no-protection
+Key-Type: RSA
+Key-Length: 3072
+Key-Usage: sign
+Subkey-Type: RSA
+Subkey-Length: 3072
+Subkey-Usage: encrypt
+Name-Real: Proton Drive Backup
+Name-Email: proton-drive-backup@localhost
+Expire-Date: 0
+%commit
+EOF
+
+        GPG_FINGERPRINT="$(gpg --batch --with-colons --list-secret-keys "Proton Drive Backup" 2>/dev/null | awk -F: '$1 == "fpr" { print $10; exit }')"
+    fi
+
+    if [ -z "$GPG_FINGERPRINT" ]; then
+        echo "Failed to find or create the Proton Drive CLI GPG key."
+        exit 1
+    fi
+
+    echo "Using GPG key $GPG_FINGERPRINT"
+    echo "Initialising pass using GPG key..."
+
+    pass init "$GPG_FINGERPRINT"
+
+    echo "Proton Drive CLI Password Store initialised"
+    echo "Run 'proton-drive auth login' to connect your Proton Account"
+    echo "The CLI will give you a URL that you can open in a browser on another PC."
+}
+
+initialise_proton_drive
+
+exec "$@"

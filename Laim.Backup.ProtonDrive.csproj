@@ -5,6 +5,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
+
+	<PackageId>Laim.Backup.ProtonDrive</PackageId>
+	<Authors>Laim McKenzie</Authors>
+	<Company>Laim McKenzie</Company>
+	<PackageDescription>.NET Package for backing up a file to ProtonDrive via the CLI</PackageDescription>
+	<RepositoryUrl>https://github.com/laim/Laim.Backup.ProtonDrive</RepositoryUrl>
   </PropertyGroup>
 
   <ItemGroup>
