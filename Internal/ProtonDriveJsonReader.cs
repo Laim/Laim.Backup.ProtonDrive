@@ -101,8 +101,7 @@ namespace Laim.Backup.ProtonDrive.Internal
 
             JsonElement revisionValue = UnwrapValue(activeRevision);
 
-            if (revisionValue.ValueKind != JsonValueKind.Object ||
-                !TryGetPropertyCaseInsensitive(revisionValue, "claimedSize", out JsonElement claimedSize))
+            if (revisionValue.ValueKind != JsonValueKind.Object || !TryGetPropertyCaseInsensitive(revisionValue, "claimedSize", out JsonElement claimedSize))
             {
                 return null;
             }
@@ -130,8 +129,7 @@ namespace Laim.Backup.ProtonDrive.Internal
 
         private static JsonElement UnwrapValue(JsonElement element)
         {
-            if (element.ValueKind == JsonValueKind.Object &&
-                TryGetPropertyCaseInsensitive(element, "value", out JsonElement value))
+            if (element.ValueKind == JsonValueKind.Object && TryGetPropertyCaseInsensitive(element, "value", out JsonElement value))
             {
                 return value;
             }

@@ -62,9 +62,8 @@ namespace Laim.Backup.ProtonDrive.Internal
         private async Task<ProtonDriveCliResult> RunAsync(IEnumerable<string> arguments, bool throwOnFailure, Action<string>? outputReceived, bool usePseudoTerminal, CancellationToken cancellationToken)
         {
             List<string> argumentList = arguments.ToList();
-            ProcessStartInfo startInfo = usePseudoTerminal
-                ? CreatePseudoTerminalStartInfo(argumentList)
-                : CreateDirectStartInfo(argumentList);
+
+            ProcessStartInfo startInfo = usePseudoTerminal ? CreatePseudoTerminalStartInfo(argumentList) : CreateDirectStartInfo(argumentList);
 
             ApplyEnvironment(startInfo);
 
@@ -85,6 +84,7 @@ namespace Laim.Backup.ProtonDrive.Internal
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 string executable = usePseudoTerminal ? "script" : _options.ExecutablePath;
+
                 throw new InvalidOperationException($"Unable to start '{executable}' while running the Proton Drive CLI.", exception);
             }
 

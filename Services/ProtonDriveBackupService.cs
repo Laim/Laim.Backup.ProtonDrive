@@ -3,7 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Laim.Backup.ProtonDrive.Internal;
-using Laim.Backup.ProtonDrive.Abstractions;
+using Laim.Backup.ProtonDrive.Interfaces;
 using Laim.Backup.ProtonDrive.Options;
 using Laim.Backup.ProtonDrive.Results;
 
@@ -74,6 +74,7 @@ namespace Laim.Backup.ProtonDrive.Services
                         }
 
                         int completedBucket = Math.Clamp(reportedPercent, 0, 100) / 10 * 10;
+                        
                         if (completedBucket < 10)
                         {
                             continue;
@@ -84,10 +85,8 @@ namespace Laim.Backup.ProtonDrive.Services
                             while (highestLoggedUploadPercent + 10 <= completedBucket)
                             {
                                 highestLoggedUploadPercent += 10;
-                                _logger.LogInformation(
-                                    "{UploadProgressBar} - uploaded {UploadProgressPercent}%",
-                                    BuildUploadProgressBar(highestLoggedUploadPercent),
-                                    highestLoggedUploadPercent);
+
+                                _logger.LogInformation("{UploadProgressBar} - uploaded {UploadProgressPercent}%", BuildUploadProgressBar(highestLoggedUploadPercent), highestLoggedUploadPercent);
                             }
                         }
                     }
@@ -95,16 +94,9 @@ namespace Laim.Backup.ProtonDrive.Services
 
                 await _cli.RunWithProgressAsync(
                     [
-                        "filesystem",
-                        "upload",
-                        "--skip-thumbnails",
-                        "-f",
-                        _options.FileConflictStrategy,
-                        fullPath,
-                        remoteDirectory
+                        "filesystem", "upload", "--skip-thumbnails", "-f", _options.FileConflictStrategy, fullPath, remoteDirectory
                     ],
-                    LogUploadProgress,
-                    cancellationToken);
+                    LogUploadProgress, cancellationToken);
 
                 // A successful process exit is authoritative even if the CLI did not render a final 100% frame
                 // before replacing its progress line with the completion message.
@@ -113,15 +105,12 @@ namespace Laim.Backup.ProtonDrive.Services
                     if (highestLoggedUploadPercent < 100)
                     {
                         highestLoggedUploadPercent = 100;
-                        _logger.LogInformation(
-                            "{UploadProgressBar} - uploaded {UploadProgressPercent}%",
-                            BuildUploadProgressBar(100),
-                            100);
+
+                        _logger.LogInformation("{UploadProgressBar} - uploaded {UploadProgressPercent}%", BuildUploadProgressBar(100), 100);
                     }
                 }
 
-                bool verified = !_options.VerifyUpload ||
-                    await VerifyUploadedFileAsync(remoteDirectory, file.Name, file.Length, cancellationToken);
+                bool verified = !_options.VerifyUpload || await VerifyUploadedFileAsync(remoteDirectory, file.Name, file.Length, cancellationToken);
 
                 if (!verified)
                 {
@@ -149,7 +138,7 @@ namespace Laim.Backup.ProtonDrive.Services
 
             if (path.StartsWith("/my-files/", StringComparison.OrdinalIgnoreCase))
             {
-                path = path["/my-files/".Length..];
+                path = path.Substring("/my-files/".Length);
             }
             else
             {
@@ -218,21 +207,11 @@ namespace Laim.Backup.ProtonDrive.Services
         {
             try
             {
-                return await _cli.RunAsync(
-                    new string[]
-                    {
-                        "filesystem",
-                        "list",
-                        "-j",
-                        remotePath
-                    },
-                    cancellationToken);
+                return await _cli.RunAsync(["filesystem", "list", "-j", remotePath], cancellationToken);
             }
             catch (InvalidOperationException ex) when (ContainsAuthenticationFailure(ex.Message))
             {
-                throw new InvalidOperationException(
-                    "The Proton Drive CLI is not authenticated, or its saved session is unavailable. Run 'proton-drive auth login' using the same persistent CLI state as the app.",
-                    ex);
+                throw new InvalidOperationException("The Proton Drive CLI is not authenticated, or its saved session is unavailable. Run 'proton-drive auth login' using the same persistent CLI state as the app.", ex);
             }
         }
 
@@ -259,12 +238,11 @@ namespace Laim.Backup.ProtonDrive.Services
         /// </summary>
         private void ValidateOptions()
         {
-            string[] conflictStrategies = new string[] { "merge", "keep-both", "replace", "skip" };
+            string[] conflictStrategies = ["merge", "keep-both", "replace", "skip"];
 
             if (!conflictStrategies.Contains(_options.FileConflictStrategy, StringComparer.OrdinalIgnoreCase))
             {
-                throw new InvalidOperationException(
-                    $"ProtonDriveBackup:FileConflictStrategy must be one of: {string.Join(", ", conflictStrategies)}.");
+                throw new InvalidOperationException($"ProtonDriveBackup:FileConflictStrategy must be one of: {string.Join(", ", conflictStrategies)}.");
             }
 
             if (string.IsNullOrWhiteSpace(_options.RemoteRoot))
@@ -284,6 +262,7 @@ namespace Laim.Backup.ProtonDrive.Services
         private static string BuildUploadProgressBar(int percent)
         {
             int completedSegments = Math.Clamp(percent, 0, 100) / 10;
+            
             return $"[{new string('x', completedSegments)}{new string('.', 10 - completedSegments)}]";
         }
 

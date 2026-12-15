@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Laim.Backup.ProtonDrive.Abstractions;
+using Laim.Backup.ProtonDrive.Interfaces;
 using Laim.Backup.ProtonDrive.Internal;
 using Laim.Backup.ProtonDrive.Options;
 using Laim.Backup.ProtonDrive.Services;

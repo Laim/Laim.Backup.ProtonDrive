@@ -1,6 +1,6 @@
 using Laim.Backup.ProtonDrive.Results;
 
-namespace Laim.Backup.ProtonDrive.Abstractions
+namespace Laim.Backup.ProtonDrive.Interfaces
 {
     /// <summary>
     /// Provides Proton Drive backup upload behaviour.
