@@ -1,6 +1,6 @@
 # Laim.Backup.ProtonDrive
 
-.NET Package for backing files up to ProtonDrive using the [Official CLI]() in .NET 8/10 Projects, aimed at ASP.NET projects.
+.NET Package for backing files up to ProtonDrive using the [Official CLI](https://proton.me/support/drive-cli) in .NET 8/10 Projects, aimed at ASP.NET projects.
 
 There is a full tutorial on how to use it, including an Example Project, at [https://laim.scot/blog](https://laim.scot/blog/using-proton-drive-in-asp-core).
 
